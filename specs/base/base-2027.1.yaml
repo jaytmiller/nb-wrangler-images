@@ -1,0 +1,257 @@
+# ======================================================================================================
+# Image header information
+image_spec_header:
+  image_name: based-2027.1
+  deployment_name: unified     # currenty tike, roman, or jwebbinar, or wrangler
+  kernel_name: python3         # currently tess, roman-cal, or masterclass (and conda env name)
+  display_name: python3.13  # menu item in JupyterLab kernel selection list
+  description: |
+    This spec is for the common base image founding all wrangler mission specific images.
+  valid_on: '2026-09-30'
+  expires_on: '2027-09-30'
+  python_version: '3.13'
+
+# ======================================================================================================
+system:  # Ignore unless you're developing for wrangler or care about update date / hash
+  spec_version: '2.3'
+  archive_format: .tar
+  nb-wrangler:
+    repo: https://github.com/spacetelescope/nb-wrangler.git
+    ref: unified
+  spi:
+    repo: https://github.com/spacetelescope/science-platform-images.git
+    ref: unified
+
+  # commands:
+  #   # default is "uv pip".  SPI had to use pip.  pip not picky about pyproject.toml version;  uv crashes
+  #   pip: pip
+  #   # choose this over any env var setting but not CLI
+  #   favor: spec
+  date_updated: '2026-10-01T10:03:59.955016'
+  spec_sha256: a055bd8647adbdf98731fba1adeaf86f030cb4431ae7eb46ea904e0eac0118b4
+
+# ======================================================================================================
+repositories: {}
+
+selected_notebooks: {}
+
+# ======================================================================================================
+apt_packages:
+    # -----------------------------------------------------------------------------
+     # --- from docker-stacks-foundation ---
+    - ca-certificates
+    - locales
+    - netbase
+    - tini
+    - wget
+    - fonts-liberation
+    - pandoc
+    - run-one
+
+    # -----------------------------------------------------------------------------
+    # --- from minimal-notebook: OS dependencies for a fully functional Server ---
+    - curl
+    - git
+    - nano-tiny
+    - tzdata
+    - unzip
+    - vim-tiny
+    - git-over-ssh
+    - openssh-client
+    - less
+    - texlive-xetex
+    - texlive-fonts-recommended
+    - texlive-plain-generic
+    - xclip
+
+    # -----------------------------------------------------------------------------
+    # Requirements from STScI common
+    - apt-file
+    - apt-utils
+    - automake
+    - build-essential
+    - cmake
+    - emacs-nox
+    - file
+    - gfortran
+    - git
+    - graphviz
+    - groff
+    - htop
+    - jq
+    - less
+    - libatk1.0-0t64
+    - libatlas-base-dev
+    - libbz2-dev
+    - libcfitsio-bin
+    - libcfitsio-dev
+    - libcurl4-openssl-dev
+    - libfftw3-dev
+    - libgl1-mesa-dev   # for JDaviz
+    - libglu1-mesa-dev
+    - libglfw3-dev
+    - libglew-dev
+    - libgtk-3-0t64
+    - libopenblas-dev
+    - libtool
+    - libxcomposite1
+    - libxdamage1
+    - libxml2
+    - libxml2-dev
+    - libxpa-dev
+    - libxslt1.1
+    - libxslt1-dev
+    - libxt-dev
+    - locales
+    - make
+    - net-tools
+    - openssl
+    - rename
+    - rsync
+    - ssh
+    - stress-ng
+    - sysstat
+    - tree
+    - tzdata
+    - vim
+    - wget
+    - zlib1g-dev
+
+# ======================================================================================================
+# Packages installed by mamba in both base and mission environments.
+common_mamba_packages: []
+
+# ======================================================================================================
+# Packages installed by pip or uv pip in both base and mission environments.
+common_pip_packages:
+
+# ======================================================================================================
+# Packages installed by mamba in the mission environment only.
+extra_mamba_packages:
+  # -----------------------------------------------------------------------------
+  - mamba
+  - python
+  - pip
+  - uv
+
+extra_pip_packages: []
+  - jupyterhub-singleuser
+  - jupyterlab
+  - nbclassic
+  - notebook>=7.2.2
+  - jupyter_core
+  - bqplot-gl==0.0.0
+  - bqplot>=0.12.47,<0.13
+  - motorcycle==0.1.2
+  - dotenv
+  - jupyter-collaboration<5
+  - jupyter-server-ydoc<3
+  - git+https://github.com/jaytmiller/nb-wrangler@dev
+
+
+# ======================================================================================================
+# Packages for which overall dependency constaints overridden. May defeat
+# overall constraint resolution since it is overriding these w/o concern
+# for conflicts.
+override_pip_versions: []
+
+
+# ======================================================================================================
+# A text file that will be injected into image builds and executed by Docker.
+dockerfile_aux_sh: |
+    #! /bin/bash
+    set -euxo pipefail
+
+    #   The images start with tini and never run it, so remove it
+    rm -rf /usr/bin/pebble /var/lib/pebble
+    echo "en_US.UTF-8 UTF-8" > /etc/locale.gen
+    echo "C.UTF-8 UTF-8" >> /etc/locale.gen
+    locale-gen
+
+    chmod a+rx /usr/local/bin/fix-permissions
+
+    # Enable prompt color in the skeleton .bashrc before creating the default NB_USER
+    # hadolint ignore=SC2016
+    sed -i 's/^#force_color_prompt=yes/force_color_prompt=yes/' /etc/skel/.bashrc
+    echo 'eval "$(conda shell.bash hook)"' >> /etc/skel/.bashrc
+
+    # Delete existing user with UID="${NB_UID}" if it exists
+    if id -un "${NB_UID}" >/dev/null 2>&1; then
+        userdel --remove "$(id -un "${NB_UID}")";
+    fi
+
+    echo "auth requisite pam_deny.so" >> /etc/pam.d/su
+    useradd --no-log-init --create-home --shell /bin/bash --uid "${NB_UID}" --no-user-group "${NB_USER}"
+    mkdir -p "${CONDA_DIR}"
+    chown "${NB_USER}:${NB_GID}" "${CONDA_DIR}"
+    chmod g+w /etc/passwd
+    fix-permissions "${CONDA_DIR}"
+    fix-permissions "/home/${NB_USER}"
+
+    # Pre-create the cache dir owned by the user, macOS Rosetta junk can then only appear inside it
+    rm -rf "/home/${NB_USER}/.cache/"
+    mkdir -p "/home/${NB_USER}/.cache"
+    chown "${NB_USER}:${NB_GID}" "/home/${NB_USER}/.cache"
+
+    # Setup work directory for backward-compatibility
+    mkdir "/home/${NB_USER}/work"
+    fix-permissions "/home/${NB_USER}"
+
+    chmod a+rx /usr/local/bin/*
+
+    # Create dirs for startup hooks
+    mkdir /usr/local/bin/start-notebook.d
+    mkdir /usr/local/bin/before-notebook.d
+
+    # Fix permissions on /etc/jupyter as root
+    fix-permissions /etc/jupyter/
+    rm -rf "/home/${NB_USER}/.cache/rosetta"
+
+    # Install AWS CLI v2
+    curl -fsSL https://awscli.amazonaws.com/v2/install.sh | sudo bash -s -- --system
+
+    jupyter server --generate-config
+    fix-permissions "${CONDA_DIR}"
+    fix-permissions "/home/${NB_USER}"
+
+# ======================================================================================================
+# Image-specific files that are downloaded and/or copied to the specified locations in images
+assets:
+  # -----------------------------------------------------------------------------
+  - repo: https://github.com/spacetelescope/nb-wrangler-images.git
+    ref: main
+    items:
+      - source: assets/generic/jp_app_launcher.yaml
+        destination: /opt/environments
+      - source: assets/generic/catalog-schema-browser.ipynb
+        destination: /opt/environments
+      - source: assets/generic/stop_server_ext.json
+        destination: /etc/jupyter/jupyter_server_config.d/
+      - source: assets/generic/stop_server_ext.py
+        destination: /srv/jupyter/
+      - source: assets/generic/post-start-hook
+        destination: /opt/environments/post-start-hook
+      - source: assets/generic/test
+        destination: /opt/environments/test
+
+# ======================================================================================================
+# Environment variables that will be defined in notebooks and terminal windows
+environment_vars:
+  PYTHONPATH: /srv/jupyter:$PYTHONPATH
+
+# ======================================================================================================
+# Environment variables that are defined only for wrangler's test capabilities
+test_environment_vars:
+  CI: "true"
+
+# ======================================================================================================
+# Replacement values for use during development (--dev or NBW_MODE=="--dev")
+dev_overrides:
+  system:
+    nb-wrangler:
+      repo: https://github.com/jaytmiller/nb-wrangler.git
+      ref: unified
+    spi:
+      repo: https://github.com/jaytmiller/science-platform-images.git
+      ref: unified
+
