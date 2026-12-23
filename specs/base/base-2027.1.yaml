@@ -13,7 +13,7 @@ image_spec_header:
 
 # ======================================================================================================
 system:  # Ignore unless you're developing for wrangler or care about update date / hash
-  spec_version: '2.3'
+  spec_version: '2.7'
   archive_format: .tar
   nb-wrangler:
     repo: https://github.com/spacetelescope/nb-wrangler.git
@@ -28,7 +28,7 @@ system:  # Ignore unless you're developing for wrangler or care about update dat
   #   # choose this over any env var setting but not CLI
   #   favor: spec
   date_updated: '2026-10-01T10:03:59.955016'
-  spec_sha256: a055bd8647adbdf98731fba1adeaf86f030cb4431ae7eb46ea904e0eac0118b4
+  spec_sha256: e1b80a4bf2ef22d5fef11b207c6f29e3570e8f9cde8d05c0a979d50e32f829e4
 
 # ======================================================================================================
 repositories: {}
@@ -123,7 +123,7 @@ common_mamba_packages: []
 
 # ======================================================================================================
 # Packages installed by pip or uv pip in both base and mission environments.
-common_pip_packages:
+common_pip_packages: []
 
 # ======================================================================================================
 # Packages installed by mamba in the mission environment only.
@@ -134,7 +134,7 @@ extra_mamba_packages:
   - pip
   - uv
 
-extra_pip_packages: []
+extra_pip_packages:
   - jupyterhub-singleuser
   - jupyterlab
   - nbclassic
@@ -217,10 +217,14 @@ dockerfile_aux_sh: |
 # ======================================================================================================
 # Image-specific files that are downloaded and/or copied to the specified locations in images
 assets:
-  # -----------------------------------------------------------------------------
   - repo: https://github.com/spacetelescope/nb-wrangler-images.git
     ref: main
     items:
+      # Unified Dockerfile COPYs handled by other spec sections or injection:
+      # - requirements.apt and requirements.mamba are package inputs.
+      # - docker-stacks-aux-1.sh is represented by dockerfile_aux_sh.
+      # - environments/nbw-wrangler-spec.yaml is written by SPI injection.
+      # -----------------------------------------------------------------------------
       - source: assets/generic/jp_app_launcher.yaml
         destination: /opt/environments
       - source: assets/generic/catalog-schema-browser.ipynb
@@ -233,6 +237,129 @@ assets:
         destination: /opt/environments/post-start-hook
       - source: assets/generic/test
         destination: /opt/environments/test
+
+      # -----------------------------------------------------------------------------
+      # Unified Dockerfile file copies. Exact file destinations keep the recursive
+      # ownership and mode metadata scoped to the files being installed.
+      # COPY spi-scripts/* /usr/local/bin/
+      - source: assets/base/spi-scripts/apt-install
+        destination: /usr/local/bin/apt-install
+        owner: root
+        group: root
+        mode: "0755"
+      - source: assets/base/spi-scripts/env-clean
+        destination: /usr/local/bin/env-clean
+        owner: root
+        group: root
+        mode: "0755"
+      - source: assets/base/spi-scripts/env-deactivate
+        destination: /usr/local/bin/env-deactivate
+        owner: root
+        group: root
+        mode: "0755"
+      - source: assets/base/spi-scripts/env-update
+        destination: /usr/local/bin/env-update
+        owner: root
+        group: root
+        mode: "0755"
+      - source: assets/base/spi-scripts/install-common
+        destination: /usr/local/bin/install-common
+        owner: root
+        group: root
+        mode: "0755"
+
+      # COPY docker-stacks-scripts/fix-permissions /usr/local/bin/fix-permissions
+      - source: assets/base/docker-stacks-scripts/fix-permissions
+        destination: /usr/local/bin/fix-permissions
+        owner: root
+        group: root
+        mode: "0755"
+
+      # COPY --chown="${NB_UID}:${NB_GID}" initial-condarc "${CONDA_DIR}/.condarc"
+      - source: assets/base/initial-condarc
+        destination: /opt/conda/.condarc
+        owner: "1000"
+        group: "100"
+        mode: "0644"
+
+      # COPY docker-stacks-scripts/_docker_stacks_log.sh docker-stacks-scripts/run-hooks.sh docker-stacks-scripts/start.sh /usr/local/bin/
+      - source: assets/base/docker-stacks-scripts/_docker_stacks_log.sh
+        destination: /usr/local/bin/_docker_stacks_log.sh
+        owner: root
+        group: root
+        mode: "0755"
+      - source: assets/base/docker-stacks-scripts/run-hooks.sh
+        destination: /usr/local/bin/run-hooks.sh
+        owner: root
+        group: root
+        mode: "0755"
+      - source: assets/base/docker-stacks-scripts/start.sh
+        destination: /usr/local/bin/start.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+      # COPY docker-stacks-scripts/start-notebook.py docker-stacks-scripts/start-notebook.sh docker-stacks-scripts/start-singleuser.py docker-stacks-scripts/start-singleuser.sh /usr/local/bin/
+      - source: assets/base/docker-stacks-scripts/start-notebook.py
+        destination: /usr/local/bin/start-notebook.py
+        owner: root
+        group: root
+        mode: "0755"
+      - source: assets/base/docker-stacks-scripts/start-notebook.sh
+        destination: /usr/local/bin/start-notebook.sh
+        owner: root
+        group: root
+        mode: "0755"
+      - source: assets/base/docker-stacks-scripts/start-singleuser.py
+        destination: /usr/local/bin/start-singleuser.py
+        owner: root
+        group: root
+        mode: "0755"
+      - source: assets/base/docker-stacks-scripts/start-singleuser.sh
+        destination: /usr/local/bin/start-singleuser.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+      # COPY docker-stacks-scripts/jupyter_server_config.py docker-stacks-scripts/docker_healthcheck.py /etc/jupyter/
+      - source: assets/base/docker-stacks-scripts/jupyter_server_config.py
+        destination: /etc/jupyter/jupyter_server_config.py
+        owner: root
+        group: root
+        mode: "0644"
+      - source: assets/base/docker-stacks-scripts/docker_healthcheck.py
+        destination: /etc/jupyter/docker_healthcheck.py
+        owner: root
+        group: root
+        mode: "0755"
+
+      # COPY docker-stacks-scripts/10activate-conda-env.sh /usr/local/bin/before-notebook.d/
+      - source: assets/base/docker-stacks-scripts/10activate-conda-env.sh
+        destination: /usr/local/bin/before-notebook.d/10activate-conda-env.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+      # COPY bash.env /etc/bash.env
+      - source: assets/base/bash.env
+        destination: /etc/bash.env
+        owner: root
+        group: root
+        mode: "0644"
+
+      # COPY bash.bashrc /tmp
+      - source: assets/base/bash.bashrc
+        destination: /tmp/bash.bashrc
+        owner: root
+        group: root
+        mode: "0644"
+
+      # COPY nb-wrangler.rc /etc/nb-wrangler.rc
+      - source: assets/base/nb-wrangler.rc
+        destination: /etc/nb-wrangler.rc
+        owner: root
+        group: root
+        mode: "0644"
 
 # ======================================================================================================
 # Environment variables that will be defined in notebooks and terminal windows
