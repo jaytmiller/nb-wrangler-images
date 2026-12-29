@@ -1,0 +1,32 @@
+# Image build layout and ownership
+
+`nb-wrangler-images` is the target source of truth for image specifications,
+runtime assets, Dockerfiles, build scripts, image tests, and release workflows.
+The unified migration uses the following layout:
+
+```text
+specs/base/                 authoritative base wrangler specs
+specs/<mission>/            authoritative mission wrangler specs
+assets/base/                shared base runtime files
+assets/<mission>/           mission-specific runtime files
+assets/generic/             explicitly shared mission assets
+deployments/unified/        shared unified Dockerfile and build files
+deployments/<mission>/      mission Dockerfile and mission build context
+tests/                      image-level tests and fixtures
+.github/workflows/          build, test, publish, and retag workflows
+```
+
+The shared unified runtime skeleton belongs in `deployments/unified/`;
+`requirements.apt` and `requirements.mamba` are build inputs there, while the
+actual runtime files remain under `assets/base/`. Mission Dockerfiles and their
+mission-specific build steps belong in `deployments/<mission>/`, not in the SPI
+repository.
+
+A mission image must select its base image by exact digest. The base spec is
+provenance for regeneration and audit, not a substitute for that digest. Base
+and mission package definitions and locks remain independent.
+
+During the transition, SPI injection output and generated mission trees are
+temporary material only. They must not become a second editable source of truth.
+After parity and rollback validation, builds must not depend on floating SPI or
+`docker-stacks` checkouts.

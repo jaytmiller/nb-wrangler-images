@@ -12,6 +12,16 @@ Images come in two kinds, nominally built in pairs:
 
 The as-built spec is also included in each image at the standard location  `/opt/environments/nbw-wrangler-spec.yaml`.
 
+## Unified image ownership
+
+The target layout is `specs/` and `assets/` for authoritative inputs,
+`deployments/unified/` for the shared runtime skeleton, and
+`deployments/<mission>/` for mission build contexts. See the
+[image build layout and ownership](docs/image-build-layout.md) record for the
+chain and transition rules. The current SPI injection path remains transitional;
+chained-spec execution and independent base/mission releases are not yet
+implemented end to end.
+
 [nb-wrangler]: https://github.com/spacetelescope/nb-wrangler
 [nbi-specs]: https://github.com/spacetelescope/nb-wrangler-images/tree/main/specs
 [nbi-assets]: https://github.com/spacetelescope/nb-wrangler-images/tree/main/assets
