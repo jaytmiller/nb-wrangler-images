@@ -28,7 +28,7 @@ system:  # Ignore unless you're developing for wrangler or care about update dat
   #   # choose this over any env var setting but not CLI
   #   favor: spec
   date_updated: '2026-10-01T10:03:59.955016'
-  spec_sha256: e1b80a4bf2ef22d5fef11b207c6f29e3570e8f9cde8d05c0a979d50e32f829e4
+  spec_sha256: bc8d941737282046cebaced17d540999c53b56fa1c43f4fce4f97c3099182da1
 
 # ======================================================================================================
 repositories: {}
@@ -187,6 +187,9 @@ dockerfile_aux_sh: |
     chmod g+w /etc/passwd
     fix-permissions "${CONDA_DIR}"
     fix-permissions "/home/${NB_USER}"
+
+    # For ENV_BASH definition for non-login shells
+    cat /tmp/bash.bashrc >> /etc/bash.bashrc
 
     # Pre-create the cache dir owned by the user, macOS Rosetta junk can then only appear inside it
     rm -rf "/home/${NB_USER}/.cache/"

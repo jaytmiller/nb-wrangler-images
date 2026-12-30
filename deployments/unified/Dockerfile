@@ -107,9 +107,10 @@ RUN [ ! -f /opt/environments/install-assets.sh ] || \
     chown -R ${NB_UID}:${NB_GID} $HOME $CONDA_DIR /opt/environments && \
     fix-permissions $HOME $CONDA_DIR /opt/environments
 
-# (b) Optional Ubuntu packages if api-packages.txt is defined
+# (b) Optional Ubuntu packages if apt-packages.txt is defined
+# apt-install consumes and removes package-list files.
 RUN [ ! -f /opt/environments/apt-packages.txt ] || \
-    /opt/common-scripts/apt-install $(cat /opt/environments/apt-packages.txt)
+    /opt/common-scripts/apt-install /opt/environments/apt-packages.txt
 
 # (c) Curator bash script for arbitrary commands
 RUN [ ! -f /opt/environments/dockerfile-aux.sh ] || \

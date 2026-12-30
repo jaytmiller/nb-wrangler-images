@@ -3,6 +3,15 @@
 # THIS FILE MUST BE SOURCED:
 # $ source env-deactivate ...
 
+# Preserve the caller's nounset setting while sourcing activation scripts.
+OLD_OPTS=$-
+set +u
+
 source /etc/nb-wrangler.rc
 eval "$(mamba shell hook --shell ${KERNEL_SHELL})"
 ${CONDA_VER} deactivate
+
+case $OLD_OPTS in
+  *u*) set -u ;;
+  *) set +u ;;
+esac

@@ -1,12 +1,12 @@
 #! /bin/bash
 
-# Standardize how we install apt packages and cleanup after,  make it easy.
+# Standardize how we install apt packages from list files and clean up after.
 # 1. Install apt packages, without any questions asked
-# 2. Update pacakge metadata before install
+# 2. Update package metadata before install
 # 3. Remove unneeded files after install
 
 if [ $# == 0 ];  then
-echo "usage: apt-install <packages...>"
+echo "usage: apt-install <package-list-files...>"
 exit 0
 fi
 

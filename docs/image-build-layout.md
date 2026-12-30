@@ -34,7 +34,25 @@ After parity and rollback validation, builds must not depend on floating SPI or
 ## Current migration status
 
 `deployments/unified/` now contains the target-owned Dockerfile, Makefile,
-Docker ignore file, and apt/mamba requirements. Shared runtime scripts and
-configuration remain only in `assets/base/`; the SPI copies are transitional
-inputs, not independent target sources. The copied Dockerfile is still an
-incomplete skeleton and must not be used for a release build.
+Docker ignore file, and apt/mamba requirements. Within `nb-wrangler-images`,
+shared runtime scripts and configuration remain only in `assets/base/`; the SPI
+copies are transitional inputs, not independent target sources. The copied
+Dockerfile is still an incomplete skeleton and must not be used for a release
+build.
+
+### Shared runtime reconciliation
+
+`assets/base/` is the authoritative target location for the shared runtime
+files. The following intentional differences from legacy SPI variants are
+resolved in the target tree:
+
+- The unified `apt-install` consumes package-list files, and the unified
+  Dockerfile passes `/opt/environments/apt-packages.txt` to it. The older SPI
+  common script's package-argument interface is not used by this build.
+- `env-deactivate` preserves the caller's nounset setting while sourcing
+  activation scripts.
+- The base spec's `dockerfile_aux_sh` appends `bash.bashrc` to
+  `/etc/bash.bashrc`, matching the unified setup.
+
+Mission launchers and hooks remain in `assets/<mission>` or `assets/generic/`;
+no duplicate mission runtime source was added to SPI.
