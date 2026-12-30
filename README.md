@@ -18,9 +18,11 @@ The target layout is `specs/` and `assets/` for authoritative inputs,
 `deployments/unified/` for the shared runtime skeleton, and
 `deployments/<mission>/` for mission build contexts. See the
 [image build layout and ownership](docs/image-build-layout.md) record for the
-chain and transition rules. The current SPI injection path remains transitional;
-chained-spec execution and independent base/mission releases are not yet
-implemented end to end.
+chain and transition rules. A target-owned unified build skeleton is now present
+under `deployments/unified/`; it is transitional and not a known-good standalone
+build. Shared runtime files remain under `assets/base/`, SPI injection remains
+transitional, and independent base/mission releases are not yet implemented end
+to end.
 
 [nb-wrangler]: https://github.com/spacetelescope/nb-wrangler
 [nbi-specs]: https://github.com/spacetelescope/nb-wrangler-images/tree/main/specs

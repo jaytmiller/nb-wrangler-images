@@ -30,3 +30,11 @@ During the transition, SPI injection output and generated mission trees are
 temporary material only. They must not become a second editable source of truth.
 After parity and rollback validation, builds must not depend on floating SPI or
 `docker-stacks` checkouts.
+
+## Current migration status
+
+`deployments/unified/` now contains the target-owned Dockerfile, Makefile,
+Docker ignore file, and apt/mamba requirements. Shared runtime scripts and
+configuration remain only in `assets/base/`; the SPI copies are transitional
+inputs, not independent target sources. The copied Dockerfile is still an
+incomplete skeleton and must not be used for a release build.
