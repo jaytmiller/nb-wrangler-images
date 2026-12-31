@@ -1,7 +1,7 @@
 # ======================================================================================================
 # Image header information
 image_spec_header:
-  image_name: based-2027.1
+  image_name: base-2027.1
   deployment_name: unified     # currenty tike, roman, or jwebbinar, or wrangler
   kernel_name: python3         # currently tess, roman-cal, or masterclass (and conda env name)
   display_name: python3.13  # menu item in JupyterLab kernel selection list
@@ -17,10 +17,10 @@ system:  # Ignore unless you're developing for wrangler or care about update dat
   archive_format: .tar
   nb-wrangler:
     repo: https://github.com/spacetelescope/nb-wrangler.git
-    ref: unified
+    ref: 068b9c84c532d355b05289d0ed1f367239a28a84
   spi:
     repo: https://github.com/spacetelescope/science-platform-images.git
-    ref: unified
+    ref: b27ee31cdb1f9baa1d5e46ad7199559a9a2cb120
 
   # commands:
   #   # default is "uv pip".  SPI had to use pip.  pip not picky about pyproject.toml version;  uv crashes
@@ -28,12 +28,22 @@ system:  # Ignore unless you're developing for wrangler or care about update dat
   #   # choose this over any env var setting but not CLI
   #   favor: spec
   date_updated: '2026-10-01T10:03:59.955016'
-  spec_sha256: bc8d941737282046cebaced17d540999c53b56fa1c43f4fce4f97c3099182da1
+  spec_sha256: 99f7c814ccfaa52887b9302ed6f4f103510ebb4b8fb07646e99c3e15570c464e
 
 # ======================================================================================================
 repositories: {}
 
 selected_notebooks: {}
+
+# ======================================================================================================
+# Root image inputs for the independently built base image. The OS and solver
+# stages are digest-pinned; mission images consume the resulting base digest.
+root_image:
+  name: ubuntu:26.04
+  digest: sha256:065aa8626841f16057b78b027b464cd59c4fac36c204c72dcbf48d66f5fa8a96
+  micromamba:
+    name: mambaorg/micromamba:2.10.0
+    digest: sha256:e1476182cd40eb1f7c0cfae4adec9bfd78f3d7f05c61368306abfdc8939c1198
 
 # ======================================================================================================
 apt_packages:
@@ -146,7 +156,7 @@ extra_pip_packages:
   - dotenv
   - jupyter-collaboration<5
   - jupyter-server-ydoc<3
-  - git+https://github.com/jaytmiller/nb-wrangler@dev
+  - git+https://github.com/jaytmiller/nb-wrangler@068b9c84c532d355b05289d0ed1f367239a28a84
 
 
 # ======================================================================================================
@@ -221,7 +231,7 @@ dockerfile_aux_sh: |
 # Image-specific files that are downloaded and/or copied to the specified locations in images
 assets:
   - repo: https://github.com/spacetelescope/nb-wrangler-images.git
-    ref: main
+    ref: 255e222eb3b2fa4c359326e3af82894003c5bfc0
     items:
       # Unified Dockerfile COPYs handled by other spec sections or injection:
       # - requirements.apt and requirements.mamba are package inputs.

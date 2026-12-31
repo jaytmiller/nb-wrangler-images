@@ -56,3 +56,21 @@ resolved in the target tree:
 
 Mission launchers and hooks remain in `assets/<mission>` or `assets/generic/`;
 no duplicate mission runtime source was added to SPI.
+
+## Manual base locking curation
+
+`scripts/curate-base-locks.sh` runs the existing nb-wrangler curation and
+`--env-lock` workflow in a temporary directory. From a clean checkout with
+mamba and network access, run:
+
+```bash
+scripts/curate-base-locks.sh [output-directory]
+```
+
+The default output is `specs/base/curation-output/`; the input spec is never
+modified. The script writes a locked spec and `curation.log`, validates the
+result, and checks for compiled outputs and the current platform's lock. Use
+`BASE_SPEC` to feed a previous result when accumulating locks from multiple
+platforms, and `WRANGLER_ROOT` or `NBW_MAMBA_CMD` to override tool locations.
+Generated output is review material, not an authoritative spec until it has
+been inspected and merged deliberately.
