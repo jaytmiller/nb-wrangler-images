@@ -66,7 +66,7 @@ python -c 'import nb_wrangler.cli, ruamel.yaml, httpx' >/dev/null 2>&1 || \
 
 (
     cd -- "$WORK_DIR"
-    python -m nb_wrangler --prod --curate --env-lock --packages-omit-spi \
+    python -m nb_wrangler --prod --curate --env-lock --packages-omit-spi --verbose \
         "$WORK_DIR/$SPEC_NAME"
 ) >"$OUTPUT_DIR/curation.log" 2>&1 || {
     fail "curation failed; see $OUTPUT_DIR/curation.log"
