@@ -59,6 +59,11 @@ cp -- "$BASE_SPEC" "$WORK_DIR/$SPEC_NAME"
 
 export NBW_ROOT="$WORK_DIR/nbw-root"
 export NBW_PANTRY="$WORK_DIR/pantry"
+export NBW_MM="$WORK_DIR/mm"
+export MAMBA_ROOT_PREFIX="$NBW_MM"
+export NBW_CACHE="$WORK_DIR/cache"
+export UV_CACHE_DIR="$NBW_CACHE/uv"
+export PIP_CACHE_DIR="$NBW_CACHE/pip"
 export NBW_REPOS_DIR=references
 export PYTHONPATH="$WRANGLER_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 python -c 'import nb_wrangler.cli, ruamel.yaml, httpx' >/dev/null 2>&1 || \
@@ -74,19 +79,13 @@ python -c 'import nb_wrangler.cli, ruamel.yaml, httpx' >/dev/null 2>&1 || \
 
 GENERATED="$NBW_ROOT/temps/$SPEC_NAME"
 [[ -f "$GENERATED" ]] || fail "curation did not produce $GENERATED"
-cp -- "$GENERATED" "$OUTPUT_DIR/$SPEC_NAME"
 
-(
-    cd -- "$WORK_DIR"
-    python -m nb_wrangler --spec-validate "$OUTPUT_DIR/$SPEC_NAME"
-) >>"$OUTPUT_DIR/curation.log" 2>&1 || {
-    fail "generated spec validation failed; see $OUTPUT_DIR/curation.log"
-}
-
-python - "$OUTPUT_DIR/$SPEC_NAME" >>"$OUTPUT_DIR/curation.log" 2>&1 <<'PY' || {
+python - "$GENERATED" >>"$OUTPUT_DIR/curation.log" 2>&1 <<'PY' || {
 import sys
 from ruamel.yaml import YAML
 from nb_wrangler import utils
+from nb_wrangler.environment import EnvironmentManager
+from nb_wrangler.wrangler import valid_lock_list
 
 spec = YAML(typ="safe").load(open(sys.argv[1]))
 out = spec.get("out") or {}
@@ -94,12 +93,43 @@ missing = [key for key in ("mamba_spec", "pip_compiler_output", "mamba_locks") i
 if missing:
     raise SystemExit("missing compiled outputs: " + ", ".join(missing))
 locks = out["mamba_locks"]
+if not valid_lock_list(locks):
+    raise SystemExit("invalid, duplicate, or non-URL mamba lock entries")
 platform = utils.platform_subdir()
-if not platform or not any(entry.get("platform") == platform for entry in locks):
-    raise SystemExit(f"no lock for current platform {platform or 'unknown'}")
+current = [entry for entry in locks if entry.get("platform") == platform]
+if not platform or len(current) != 1:
+    raise SystemExit(f"no unique lock for current platform {platform or 'unknown'}")
+mamba_spec = out["mamba_spec"]
+for entry in locks:
+    if not EnvironmentManager.lock_covers_spec(entry, mamba_spec):
+        raise SystemExit(f"lock does not cover compiled packages: {entry['platform']}")
+expected_python = spec.get("image_spec_header", {}).get("python_version")
+if not expected_python:
+    raise SystemExit("base spec does not declare a Python version")
+for entry in locks:
+    if not EnvironmentManager.lock_matches_python_version(entry, expected_python):
+        raise SystemExit(f"lock Python version mismatch: {entry['platform']}")
+compiled = YAML(typ="safe").load(mamba_spec)
+if compiled.get("name") != "base" or out.get("kernel_name") != "python3":
+    raise SystemExit("compiled outputs do not retain the base/python3 identities")
 print(f"verified compiled outputs and {platform} lock in {sys.argv[1]}")
 PY
-    fail "generated spec does not contain the required outputs and current-platform lock; see $OUTPUT_DIR/curation.log"
+    fail "generated spec failed strict lock validation; see $OUTPUT_DIR/curation.log"
+}
+
+(
+    cd -- "$WORK_DIR"
+    python -m nb_wrangler --spec-validate "$GENERATED"
+) >>"$OUTPUT_DIR/curation.log" 2>&1 || {
+    fail "generated spec validation failed; see $OUTPUT_DIR/curation.log"
+}
+cp -- "$GENERATED" "$OUTPUT_DIR/$SPEC_NAME"
+
+(
+    cd -- "$WORK_DIR"
+    python -m nb_wrangler --spec-validate "$OUTPUT_DIR/$SPEC_NAME"
+) >>"$OUTPUT_DIR/curation.log" 2>&1 || {
+    fail "copied spec validation failed; see $OUTPUT_DIR/curation.log"
 }
 
 echo "Locked spec: $OUTPUT_DIR/$SPEC_NAME"
